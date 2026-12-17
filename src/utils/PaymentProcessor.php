@@ -465,7 +465,11 @@ class VindiPaymentProcessor
         }
 
         $this->order->update_meta_data('vindi_order', $order_post_meta);
-        $this->persist_credit_card_brand_meta($order_post_meta);
+        CreditCardMeta::persist(
+            $this->order,
+            $order_post_meta,
+            'credit_card' === $this->payment_method_code()
+        );
         $this->order->save();
         WC()->session->__unset('current_payment_profile');
         WC()->session->__unset('current_customer');
@@ -1777,13 +1781,13 @@ class VindiPaymentProcessor
             $bill_meta['charge_id'] = $charges['id'] ?? null;
 
             if ('credit_card' === $this->payment_method_code()) {
-                $brand = $this->extract_credit_card_brand($charges);
+                $brand = CreditCardMeta::extract_brand($charges);
                 if (!empty($brand)) {
                     $bill_meta['brand'] = $brand;
                     $bill_meta['payment_company'] = $brand;
                 }
 
-                $last_four = $this->extract_credit_card_last_four($charges);
+                $last_four = CreditCardMeta::extract_last_four($charges);
                 if (!empty($last_four)) {
                     $bill_meta['card_last_four'] = $last_four;
                 }
@@ -1812,114 +1816,6 @@ class VindiPaymentProcessor
             }
         }
         return $bill_meta;
-    }
-
-    /**
-     * Extract the credit card brand from a Vindi charge.
-     *
-     * Prefers the canonical payment_company.code returned by the Vindi
-     * API (e.g. "mastercard", "visa", "amex") and falls back to the
-     * legacy last_transaction.gateway_response_fields.brand string.
-     *
-     * @param array $charges A single charge array from the bill response.
-     *
-     * @return string Empty string when the brand cannot be determined.
-     */
-    protected function extract_credit_card_brand(array $charges)
-    {
-        if (!empty($charges['payment_company']['code'])) {
-            return (string) $charges['payment_company']['code'];
-        }
-        if (!empty($charges['payment_company']['name'])) {
-            return (string) $charges['payment_company']['name'];
-        }
-        if (!empty($charges['last_transaction']['gateway_response_fields']['brand'])) {
-            return (string) $charges['last_transaction']['gateway_response_fields']['brand'];
-        }
-        return '';
-    }
-
-    /**
-     * Extract the last four digits of the credit card from a Vindi charge.
-     *
-     * @param array $charges A single charge array from the bill response.
-     *
-     * @return string Empty string when the digits cannot be determined.
-     */
-    protected function extract_credit_card_last_four(array $charges)
-    {
-        if (!empty($charges['last_transaction']['gateway_response_fields']['card_number_last_four'])) {
-            return (string) $charges['last_transaction']['gateway_response_fields']['card_number_last_four'];
-        }
-        if (!empty($charges['last_transaction']['gateway_response_fields']['card_number'])) {
-            $card = preg_replace('/\D/', '', (string) $charges['last_transaction']['gateway_response_fields']['card_number']);
-            if (strlen($card) >= 4) {
-                return substr($card, -4);
-            }
-        }
-        return '';
-    }
-
-    /**
-     * Persist the credit card brand as a dedicated order meta so external
-     * integrations (ERPs) can read it directly from wp_postmeta without
-     * having to deserialize the JSON stored under vindi_order.
-     *
-     * Walks the bill meta produced by create_bill_meta_for_order() and
-     * stores the first brand encountered. Also writes the last four digits
-     * and the number of installments when available, so the ERP does not
-     * have to dig through the JSON for any of those values.
-     *
-     * The meta is only written when the order is paid with a credit card,
-     * to avoid leaving stale values for orders paid via other methods.
-     *
-     * @param array $order_post_meta The full order_post_meta structure that
-     *     is about to be stored under the "vindi_order" meta key.
-     */
-    protected function persist_credit_card_brand_meta(array $order_post_meta)
-    {
-        $brand        = '';
-        $last_four    = '';
-        $installments = null;
-
-        foreach ($order_post_meta as $entry) {
-            if (!isset($entry['bill']) || !is_array($entry['bill'])) {
-                continue;
-            }
-            $bill = $entry['bill'];
-            if (empty($brand) && !empty($bill['brand'])) {
-                $brand = (string) $bill['brand'];
-            }
-            if (empty($last_four) && !empty($bill['card_last_four'])) {
-                $last_four = (string) $bill['card_last_four'];
-            }
-            if (null === $installments && isset($bill['installments'])) {
-                $installments = (int) $bill['installments'];
-            }
-            if (!empty($brand) && !empty($last_four) && null !== $installments) {
-                break;
-            }
-        }
-
-        $is_credit_card = ('credit_card' === $this->payment_method_code());
-
-        if ($is_credit_card && '' !== $brand) {
-            $this->order->update_meta_data('_vindi_credit_card_brand', $brand);
-        } else {
-            $this->order->delete_meta_data('_vindi_credit_card_brand');
-        }
-
-        if ($is_credit_card && '' !== $last_four) {
-            $this->order->update_meta_data('_vindi_credit_card_last_four', $last_four);
-        } else {
-            $this->order->delete_meta_data('_vindi_credit_card_last_four');
-        }
-
-        if ($is_credit_card && null !== $installments && $installments > 0) {
-            $this->order->update_meta_data('_vindi_credit_card_installments', $installments);
-        } else {
-            $this->order->delete_meta_data('_vindi_credit_card_installments');
-        }
     }
 
     /**

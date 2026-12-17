@@ -41,9 +41,9 @@ Para dúvidas e suporte técnico, entre em contato com a equipe Vindi através d
 == Changelog ==
 = 1.4.9 - 16/10/2026 =
 - Lançamento da versão de patch.
-- **Correção:** Assinaturas não são mais canceladas na Vindi durante a renovação automática. Quando o WooCommerce Subscriptions coloca a assinatura "Em espera" aguardando o pagamento da renovação (ou do fim do período de teste), o status não é mais enviado para a Vindi. (Ticket #101648738)
+- **Correção:** Assinaturas não são mais canceladas na Vindi durante a renovação automática. Quando o WooCommerce Subscriptions coloca a assinatura "Em espera" aguardando o pagamento da renovação, o status não é mais enviado para a Vindi.
 - **Correção:** A suspensão manual da assinatura, feita pelo lojista ou pelo cliente, continua sendo enviada para a Vindi, interrompendo novas cobranças.
-- **Correção:** O webhook `subscription_canceled` agora consulta o status atual da assinatura na Vindi antes de alterá-la no WooCommerce. Webhooks reentregues depois que a assinatura foi reativada são ignorados. (Ticket #101648738)
+- **Correção:** O webhook `subscription_canceled` agora consulta o status atual da assinatura na Vindi antes de alterá-la no WooCommerce. Webhooks reentregues depois que a assinatura foi reativada são ignorados.
 - **Correção:** Quando a consulta à Vindi falha durante o processamento de `subscription_canceled`, o plugin responde HTTP 503 para que a Vindi reenvie o evento, evitando a perda de cancelamentos reais.
 - **Correção:** O webhook `subscription_reactivated` responde HTTP 200 quando a assinatura já está ativa no WooCommerce, evitando reentregas contínuas.
 - **Correção:** O webhook `bill_created` da primeira fatura da assinatura, cujo pedido já foi criado no checkout, passa a responder HTTP 200, evitando reentregas contínuas.
@@ -56,9 +56,11 @@ Para dúvidas e suporte técnico, entre em contato com a equipe Vindi através d
 - Compatibilidade testada até o WordPress 7.1.
 
 = 1.4.8 - 07/10/2026 =
-- **Correção:** Plugin não cancela mais a assinatura na Vindi durante renovações automáticas do WooCommerce Subscriptions. O estado `on-hold` é temporário e não deve disparar `DELETE /v1/subscriptions/{id}`. (Ticket #101648738)
-- **Correção:** Webhooks `subscription_canceled`, `bill_canceled`, `consent_revoked` e `consent_rejected` com `created_at` mais antigo que 30 minutos são descartados com HTTP 200 para a Vindi parar de reentregar. (Ticket #101648738)
-- **Correção:** Handler de `subscription_canceled` agora consulta a Vindi antes de alterar o status no WooCommerce. Reentregas tardias (assinatura já reativada) são ignoradas. (Ticket #101648738)
+- **Correção:** Plugin não cancela mais a assinatura na Vindi durante renovações automáticas do WooCommerce Subscriptions. O estado `on-hold` é temporário e não deve disparar `DELETE /v1/subscriptions/{id}`.
+- **Correção:** Falha ao consultar a assinatura na Vindi durante o webhook `subscription_canceled` agora responde HTTP 503, para que a Vindi reentregue o evento em vez de o cancelamento ser perdido.
+- **Correção:** Handler de `subscription_canceled` agora consulta a Vindi antes de alterar o status no WooCommerce. Reentregas tardias (assinatura já reativada) são ignoradas.
+- **Observação:** A suspensão manual (`on-hold` feito pelo lojista ou pelo cliente, fora de uma renovação) continua sendo enviada para a Vindi.
+- **Melhoria:** Extração e gravação da bandeira, dos últimos 4 dígitos e das parcelas do cartão unificadas em um helper único (`CreditCardMeta`), usado no checkout e na renovação.
 
 = 1.4.7 - 24/09/2026 =
 - Lançamento da versão de patch.

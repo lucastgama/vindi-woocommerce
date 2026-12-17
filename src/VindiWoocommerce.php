@@ -173,6 +173,7 @@ class WcVindiPayment extends AbstractInstance
         require_once plugin_dir_path(__FILE__) . '/utils/Conversions.php';
         require_once plugin_dir_path(__FILE__) . '/utils/RedirectCheckout.php';
         require_once plugin_dir_path(__FILE__) . '/utils/PostMeta.php';
+        require_once plugin_dir_path(__FILE__) . '/utils/CreditCardMeta.php';
         require_once plugin_dir_path(__FILE__) . '/includes/admin/CouponsMetaBox.php';
         require_once plugin_dir_path(__FILE__) . '/includes/admin/ProductsMetabox.php';
         require_once plugin_dir_path(__FILE__) . '/includes/admin/Settings.php';

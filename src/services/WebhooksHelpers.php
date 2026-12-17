@@ -66,26 +66,9 @@ class WebhooksHelpers
         $gateway_fields = isset($charge->last_transaction->gateway_response_fields)
             ? $charge->last_transaction->gateway_response_fields
             : null;
-        $payment_company = isset($charge->payment_company) ? $charge->payment_company : null;
 
-        $brand = '';
-        if (!empty($payment_company->code)) {
-            $brand = (string) $payment_company->code;
-        } elseif (!empty($payment_company->name)) {
-            $brand = (string) $payment_company->name;
-        } elseif (!empty($gateway_fields->brand)) {
-            $brand = (string) $gateway_fields->brand;
-        }
-
-        $card_last_four = '';
-        if (!empty($gateway_fields->card_number_last_four)) {
-            $card_last_four = (string) $gateway_fields->card_number_last_four;
-        } elseif (!empty($gateway_fields->card_number)) {
-            $card_digits = preg_replace('/\D/', '', (string) $gateway_fields->card_number);
-            if (strlen($card_digits) >= 4) {
-                $card_last_four = substr($card_digits, -4);
-            }
-        }
+        $brand = CreditCardMeta::extract_brand($charge);
+        $card_last_four = CreditCardMeta::extract_last_four($charge);
 
         return [
           'wc_subscription_id' => $data->bill->subscription->code,

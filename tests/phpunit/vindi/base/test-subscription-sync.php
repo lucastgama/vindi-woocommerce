@@ -5,6 +5,7 @@ include_once VINDI_PATH . 'src/routes/RoutesApi.php';
 include_once VINDI_PATH . 'src/services/Logger.php';
 include_once VINDI_PATH . 'src/services/Webhooks.php';
 include_once VINDI_PATH . 'src/services/WebhooksHelpers.php';
+include_once VINDI_PATH . 'src/utils/CreditCardMeta.php';
 include_once VINDI_PATH . 'src/utils/SubscriptionStatusHandler.php';
 include_once VINDI_PATH . 'src/utils/PaymentProcessor.php';
 

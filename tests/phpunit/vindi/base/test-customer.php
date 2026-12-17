@@ -85,6 +85,53 @@ class Vindi_Test_Customer_Controller extends Vindi_Test_Base
     $this->assertEquals($createdUser, $this->mock_data);
   }
 
+  /**
+   * Saving "Minha conta" (no order) must not send an empty registry_code,
+   * which would erase the CPF stored in Vindi.
+   */
+  public function test_update_without_order_does_not_send_empty_registry_code()
+  {
+    $routes = $this->createMock(VindiRoutes::class);
+    $routes->method('findCustomerById')->willReturn($this->mock_data);
+    $routes->expects($this->once())
+      ->method('updateCustomer')
+      ->with(328876, $this->callback(function ($data) {
+        return !array_key_exists('registry_code', $data)
+          && !array_key_exists('notes', $data)
+          && !array_key_exists('metadata', $data);
+      }))
+      ->willReturn($this->mock_data);
+    $settings = $this->createMock(VindiSettings::class);
+    $settings->routes = $routes;
+
+    $customer_controller = new CustomerController($settings);
+    $customer_controller->update($this->customer->get_id());
+  }
+
+  /**
+   * Without an order, the CPF saved in the customer's account is sent.
+   */
+  public function test_update_without_order_uses_cpf_from_account()
+  {
+    update_user_meta($this->customer->get_id(), 'billing_cpf', '274.587.488-85');
+
+    $routes = $this->createMock(VindiRoutes::class);
+    $vindi_data = $this->mock_data;
+    $vindi_data['registry_code'] = '';
+    $routes->method('findCustomerById')->willReturn($vindi_data);
+    $routes->expects($this->once())
+      ->method('updateCustomer')
+      ->with(328876, $this->callback(function ($data) {
+        return isset($data['registry_code']) && '274.587.488-85' === $data['registry_code'];
+      }))
+      ->willReturn($this->mock_data);
+    $settings = $this->createMock(VindiSettings::class);
+    $settings->routes = $routes;
+
+    $customer_controller = new CustomerController($settings);
+    $customer_controller->update($this->customer->get_id());
+  }
+
   public function test_delete_customer()
   {
     $deleted_data = $this->mock_data;
